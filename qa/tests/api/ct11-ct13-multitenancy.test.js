@@ -118,4 +118,40 @@ describe('CT13 - Criação com vínculo de outro administrador', () => {
     expect(await totalTabela('falecidos')).toBe(totalFalecidosAntes)
     expect(await totalTabela('servicos')).toBe(totalServicosAntes)
   })
+
+  test('não altera falecido nem serviço usando vínculos de outro administrador', async () => {
+    const adminAId = usuarios['Admin A'].usuario.id
+    const adminBId = usuarios['Admin B'].usuario.id
+    const clientesA = await listar(usuarios['Admin A'].token, '/clientes')
+    const falecidosA = await listar(usuarios['Admin A'].token, '/falecidos')
+    const falecidosB = await listar(usuarios['Admin B'].token, '/falecidos')
+    const servicosB = await listar(usuarios['Admin B'].token, '/servicos')
+
+    const clienteIdA = clientesA.find((cliente) => cliente.admin_id === adminAId).id
+    const falecidoIdA = falecidosA.find((falecido) => falecido.admin_id === adminAId).id
+    const falecidoB = falecidosB.find((falecido) => falecido.admin_id === adminBId)
+    const servicoB = servicosB.find((servico) => servico.admin_id === adminBId)
+
+    const respostaFalecido = await http()
+      .put(`/falecidos/${falecidoB.id}`)
+      .set(authHeader(usuarios['Admin B'].token))
+      .send(payloadFalecido(clienteIdA, 'Falecido Invadido'))
+
+    const respostaServico = await http()
+      .put(`/servicos/${servicoB.id}`)
+      .set(authHeader(usuarios['Admin B'].token))
+      .send(payloadServico(clienteIdA, falecidoIdA))
+
+    expect([400, 403]).toContain(respostaFalecido.status)
+    expect([400, 403]).toContain(respostaServico.status)
+
+    const falecidoDepois = await query('SELECT cliente_id FROM falecidos WHERE id = $1', [falecidoB.id])
+    const servicoDepois = await query('SELECT cliente_id, falecido_id FROM servicos WHERE id = $1', [servicoB.id])
+
+    expect(falecidoDepois.rows[0].cliente_id).toBe(falecidoB.cliente_id)
+    expect(servicoDepois.rows[0]).toMatchObject({
+      cliente_id: servicoB.cliente_id,
+      falecido_id: servicoB.falecido_id
+    })
+  })
 })

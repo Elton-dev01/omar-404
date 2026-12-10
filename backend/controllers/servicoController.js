@@ -60,6 +60,17 @@ const servicoController = {
                     erro: 'Trágico! Você não tem falecidos cadastrados. Registre um falecido para prosseguir essa operação.'
                 });
             }          
+
+            const [cliente, falecido] = await Promise.all([
+                Cliente.buscarPorId(req.body.cliente_id, admin_id),
+                Falecido.buscarPorId(req.body.falecido_id, admin_id)
+            ]);
+
+            if (!cliente || !falecido) {
+                return res.status(400).json({
+                    erro: 'Cliente ou falecido não encontrado para este administrador.'
+                });
+            }
             
             const servico = await Servico.criar({ ...req.body, admin_id });
             
@@ -93,6 +104,24 @@ const servicoController = {
                 return res.status(404).json({
                     erro: 'Serviço não encontrado.'
                 });
+            }
+
+            if (req.body.cliente_id !== undefined && req.body.cliente_id !== null) {
+                const cliente = await Cliente.buscarPorId(req.body.cliente_id, admin_id);
+                if (!cliente) {
+                    return res.status(400).json({
+                        erro: 'Cliente não encontrado para este administrador.'
+                    });
+                }
+            }
+
+            if (req.body.falecido_id !== undefined && req.body.falecido_id !== null) {
+                const falecido = await Falecido.buscarPorId(req.body.falecido_id, admin_id);
+                if (!falecido) {
+                    return res.status(400).json({
+                        erro: 'Falecido não encontrado para este administrador.'
+                    });
+                }
             }
             
             const atualizado = await Servico.atualizar(req.params.id, req.body, admin_id);

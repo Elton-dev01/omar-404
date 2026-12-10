@@ -86,7 +86,14 @@ const falecidoController = {
             if (new Date(data_nascimento) > new Date()) {
                 return res.status(400).json({
                     erro: 'A data de nascimento não pode ser uma data futura.'
-                })
+                });
+            }
+
+            const cliente = await Cliente.buscarPorId(cliente_id, admin_id);
+            if (!cliente) {
+                return res.status(400).json({
+                    erro: 'Cliente não encontrado para este administrador.'
+                });
             }
 
             const falecido = await Falecido.criar({
@@ -127,6 +134,20 @@ const falecidoController = {
             causa_morte,
             cliente_id
         } = req.body;
+
+        const falecidoExistente = await Falecido.buscarPorId(req.params.id, admin_id);
+        if (!falecidoExistente) {
+            return res.status(404).json({ erro: 'Falecido não encontrado' });
+        }
+
+        if (cliente_id !== undefined && cliente_id !== null) {
+            const cliente = await Cliente.buscarPorId(cliente_id, admin_id);
+            if (!cliente) {
+                return res.status(400).json({
+                    erro: 'Cliente não encontrado para este administrador.'
+                });
+            }
+        }
 
         const falecido = await Falecido.atualizar(
             req.params.id,
