@@ -41,9 +41,13 @@ const Usuario = {
         );
     },
 
-    async listarTodos() {
+    async listarTodos(adminId) {
         const result = await db.query(
-            `SELECT * FROM usuarios ORDER BY criado_em DESC`
+            `SELECT id, nome, email, perfil, admin_id, criado_em
+            FROM usuarios
+            WHERE perfil = 'operador' AND admin_id = $1
+            ORDER BY criado_em DESC`,
+            [adminId]
         );
         return result.rows;
     }

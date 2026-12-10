@@ -49,7 +49,7 @@ const usuarioController = {
 
     async getAll(req, res) {
         try {
-            const usuarios = await Usuario.listarTodos();
+            const usuarios = await Usuario.listarTodos(req.usuario.id);
             return res.json(usuarios);
         } catch (err) {
             return res.status(500).json({ erro: err.message });

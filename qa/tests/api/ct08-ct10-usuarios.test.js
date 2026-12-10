@@ -48,6 +48,26 @@ describe('CT08 - Controle de acesso em usuários', () => {
       expect(await totalUsuarios()).toBe(antes)
     }
   })
+
+  test('admin lista apenas operadores do próprio vínculo e sem senha', async () => {
+    const resposta = await http().get('/users').set(authHeader(adminA.token))
+
+    expect(resposta.status).toBe(200)
+    expect(Array.isArray(resposta.body)).toBe(true)
+    expect(resposta.body.length).toBeGreaterThan(0)
+
+    const emails = resposta.body.map((usuario) => usuario.email)
+
+    for (const usuario of resposta.body) {
+      expect(usuario).not.toHaveProperty('senha')
+      expect(usuario.perfil).toBe('operador')
+      expect(usuario.admin_id).toBe(adminA.usuario.id)
+    }
+
+    expect(emails).toContain(USUARIOS['Operador A1'].email)
+    expect(emails).not.toContain(USUARIOS['Operador B1'].email)
+    expect(emails).not.toContain(USUARIOS['Admin B'].email)
+  })
 })
 
 describe('CT09 - Auto-registro de administrador', () => {
