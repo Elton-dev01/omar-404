@@ -4,37 +4,6 @@ const { publicar } = require('../events/publisher');
 const Usuario = require('../models/Usuario');
 
 const authController = {
-    async register(req, res) {
-        try {
-            const { nome, email, senha, perfil } = req.body;
-
-            if(!nome || !email || !senha) {
-                return res.status(400).json({
-                    erro: 'Nome, email e senha são obrigatórios.'
-                });
-            }
-
-            const existe = await Usuario.buscarPorEmail(email);
-            if (existe) {
-                return res.status(409).json({
-                    erro: 'Email já cadastrado.'
-                });
-            }
-
-            const senhaCriptografada = await bcrypt.hash(senha, 10);
-            const usuario = await Usuario.criar({ nome, email, senha: senhaCriptografada, perfil});
-            
-            return res.status(201).json({
-                mensagem: 'Usuário criado com sucesso',
-                usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, perfil: usuario.perfil}
-            });
-        } catch (err) {
-            return res.status(500).json({
-                erro: err.message
-            });
-        }
-    },
-
     async login(req, res) {
         try {
             const { email, senha } = req.body;
