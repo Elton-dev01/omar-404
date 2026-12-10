@@ -20,7 +20,7 @@ const Usuario = {
 
     async buscarPorID(id) {
         const result = await db.query(
-            `SELECT id, nome, email, perfil, criado_em  FROM usuarios WHERE id = $1`,
+            `SELECT id, nome, email, perfil, admin_id, criado_em FROM usuarios WHERE id = $1`,
             [id]
         );
         return result.rows[0];

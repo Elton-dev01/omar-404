@@ -78,6 +78,18 @@ const usuarioController = {
         try {
             const operador = await Usuario.buscarPorID(req.params.id);
 
+            if (!operador) {
+                return res.status(404).json({
+                    erro: 'Usuário não encontrado.'
+                });
+            }
+
+            if (operador.perfil !== 'operador' || operador.admin_id !== req.usuario.id) {
+                return res.status(403).json({
+                    erro: 'Você não tem permissão para remover este usuário.'
+                });
+            }
+
             await Usuario.deletar(req.params.id);
             await cache.deletar(`admin_id:operador:${req.params.id}`);
             await publicar('operador:removido', {
