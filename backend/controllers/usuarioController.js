@@ -99,10 +99,6 @@ const usuarioController = {
                 removido_em: new Date().toISOString()
             })
 
-            await PublicKeyCredential('operador:removido', {
-                id: this.listarOperadores.id,
-            })
-
             return res.json({
                 mensagem: 'Usuário removido com sucesso.'
             });

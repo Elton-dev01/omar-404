@@ -113,7 +113,7 @@ test('CT14 - todas as operações publicam evento', async () => {
   const operadorRemovido = await http()
     .delete(`/users/${operador.body.usuario.id}`)
     .set(authHeader(admin.token))
-  expect([200, 500]).toContain(operadorRemovido.status)
+  expect(operadorRemovido.status).toBe(200)
 
   await delay(1500)
 
