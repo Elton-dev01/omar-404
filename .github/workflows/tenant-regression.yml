@@ -1,0 +1,84 @@
+name: Tenant isolation regression
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/tenant-scoped-realtime]
+
+permissions:
+  contents: read
+
+jobs:
+  tenant-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: omar404_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d omar404_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install backend dependencies and run unit tests
+        working-directory: backend
+        run: |
+          npm ci
+          npm test
+      - name: Prepare isolated database
+        env:
+          PGPASSWORD: local_ci_only
+        run: |
+          psql -h localhost -U postgres -d omar404_test -v ON_ERROR_STOP=1 -f database/schema.sql
+          cat > qa/.env.test <<'EOF'
+          BASE_URL=http://localhost:3000
+          FRONTEND_URL=http://localhost:5173
+          PORT=3000
+          DB_HOST=127.0.0.1
+          DB_PORT=5432
+          DB_NAME=omar404_test
+          DB_USER=postgres
+          DB_PASSWORD=local_ci_only
+          REDIS_URL=redis://127.0.0.1:6379
+          JWT_SECRET=local-testing-only-not-for-production
+          EMAIL_USER=test@example.invalid
+          EMAIL_PASS=local_ci_only
+          EMAIL_FROM=test@example.invalid
+          EOF
+      - name: Run real socket event regression
+        working-directory: qa
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+        run: |
+          npm ci
+          npm run test:events
+      - name: Build frontend against local API
+        working-directory: frontend
+        env:
+          VITE_API_URL: http://localhost:3000
+        run: |
+          npm ci
+          npm run build
+      - name: Remove local QA configuration
+        if: always()
+        run: rm -f qa/.env.test
