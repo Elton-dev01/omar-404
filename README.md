@@ -16,6 +16,10 @@ Neste fork, apresento minhas contribuições com base no histórico Git e nas al
 - [Relatório de automação da semana 6](qa/evidencias/week6/relatorio-automacao.md) (inclui resultados e limitações da execução original).
 - [Pull request de evolução do isolamento de eventos](https://github.com/Elton-dev01/omar-404/pull/1), desenvolvido com assistência de IA e mantido em revisão. O [pipeline de regressão](https://github.com/Elton-dev01/omar-404/actions/runs/51409213858) passou em três testes unitários, cinco testes de integração com PostgreSQL/Redis e no build do frontend. Isso não representa uma correção publicada em produção: a branch principal e a demo ainda não incorporaram o PR.
 
+![Formulário de novo cliente durante o caso CT21](docs/portfolio/cadastro-cliente.jpg)
+
+*Quadro da gravação Cypress CT21 da equipe (cadastro de cliente), recortado para destacar a interface antes do preenchimento dos campos. Evidência histórica; não demonstra o estado do PR em revisão.* [Vídeo original](qa/evidencias/week6/cypress/videos/ct21-cliente.cy.js.mp4).
+
 ## Minha contribuição
 
 | Frente | Entregas registradas nos meus commits | Resultado |
