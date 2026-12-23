@@ -1,4 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
+import socket from '../services/socket'
 
 const navItems = [
   { to: '/',          icon: '◈', label: 'Dashboard' },
@@ -12,7 +13,9 @@ export default function Sidebar() {
   const usuario = JSON.parse(localStorage.getItem('usuario') || '{}')
 
   function handleLogout() {
+    socket.disconnect()
     localStorage.removeItem('token')
+    localStorage.removeItem('usuario')
     navigate('/login')
   }
 

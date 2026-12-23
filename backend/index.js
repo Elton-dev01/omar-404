@@ -15,11 +15,20 @@ const falecidoRoutes = require('./views/falecidoRoutes');
 const clienteRoutes = require('./views/clienteRoutes');
 const servicoRoutes = require('./views/servicoRoutes');
 
+const jwt = require('jsonwebtoken');
+const Usuario = require('./models/Usuario');
+const { criarMiddlewareSocket } = require('./events/tenant');
+
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: '*'}
 });
+
+io.use(criarMiddlewareSocket({
+  verificarToken: token => jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] }),
+  buscarUsuario: id => Usuario.buscarPorID(id)
+}));
 
 app.use(cors());
 app.use(express.json());
@@ -41,9 +50,9 @@ app.get('/', (req, res) => {
 });
 
 io.on('connection', (socket) => {
-  console.log(`Cliente conectado: ${socket.id}`);
+  const expirar = setTimeout(() => socket.disconnect(true), Math.max(0, socket.data.expiraEm - Date.now()));
   socket.on('disconnect', () => {
-    console.log(`Cliente desconectado: ${socket.id}`);
+    clearTimeout(expirar);
   })
 });
 

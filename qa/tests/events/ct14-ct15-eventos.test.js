@@ -30,7 +30,8 @@ afterEach(async () => {
 })
 
 test('CT14 - todas as operações publicam evento', async () => {
-  const observador = await connectSocket('observador')
+  const sessao = await loginOrThrow(USUARIOS['Admin A'].email, USUARIOS['Admin A'].senha)
+  const observador = await connectSocket('observador', sessao.token)
   conexoes.push(observador)
 
   const admin = await loginOrThrow(USUARIOS['Admin A'].email, USUARIOS['Admin A'].senha)
@@ -146,10 +147,13 @@ test('CT15 - eventos são isolados por administrador', async () => {
   }
   const socketsPorNome = {}
   for (const nome of ['Admin A', 'Operador A1', 'Admin B', 'Operador B1']) {
-    socketsPorNome[nome] = await connectSocket(nome)
+    const sessao = await loginOrThrow(USUARIOS[nome].email, USUARIOS[nome].senha)
+    socketsPorNome[nome] = await connectSocket(nome, sessao.token)
     conexoes.push(socketsPorNome[nome])
   }
 
+  await delay(300)
+  conexoes.forEach(conexao => conexao.limpar())
   const admin = await loginOrThrow(USUARIOS['Admin A'].email, USUARIOS['Admin A'].senha)
   const operador = await loginOrThrow(USUARIOS['Operador A1'].email, USUARIOS['Operador A1'].senha)
   await delay(300)
@@ -230,4 +234,8 @@ test('CT15 - eventos são isolados por administrador', async () => {
   registrar('CT15 perfil do operador', operador.usuario.perfil === 'operador', `perfil=${operador.usuario.perfil}`)
 
   expect(falhas).toEqual([])
+})
+
+test('Socket sem token é recusado', async () => {
+  await expect(connectSocket('sem-token')).rejects.toThrow('Não autorizado')
 })

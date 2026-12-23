@@ -75,7 +75,7 @@ const servicoController = {
             const servico = await Servico.criar({ ...req.body, admin_id });
             
             await cache.deletar(`servicos:admin:${admin_id}`);
-            await publicar('contrato:criado', {
+            await publicar('contrato:criado', admin_id, {
                 id: servico.id,
                 tipo: servico.tipo,
                 descricao: servico.descricao,
@@ -126,7 +126,7 @@ const servicoController = {
             
             const atualizado = await Servico.atualizar(req.params.id, req.body, admin_id);
             await cache.deletar(`servicos:admin:${admin_id}`);
-            await publicar('contrato:atualizado', {
+            await publicar('contrato:atualizado', admin_id, {
             id: atualizado.id,
             tipo: atualizado.tipo,  // ← era yipo
             valor: atualizado.valor,
@@ -157,7 +157,7 @@ const servicoController = {
             await cache.deletar(`servicos:admin:${admin_id}`);
 
             if (status === 'concluido') {
-                await publicar('sepultamento:confirmado', {
+                await publicar('sepultamento:confirmado', admin_id, {
                     id: servico.id,
                     tipo: servico.tipo,
                     status: servico.status,
@@ -170,7 +170,7 @@ const servicoController = {
             }
 
             if (status === 'cancelado') {
-                await publicar('contrato:cancelado', {
+                await publicar('contrato:cancelado', admin_id, {
                     id: servico.id,
                     tipo: servico.tipo,
                     status: servico.status,
@@ -201,7 +201,7 @@ const servicoController = {
         }     
         await Servico.deletar(req.params.id, admin_id);
         await cache.deletar(`servicos:admin:${admin_id}`);
-        await publicar('contrato:removido', { id: req.params.id });
+        await publicar('contrato:removido', admin_id, { id: req.params.id });
         return res.json({
             mensagem: 'Serviço removido com sucesso.'
         });

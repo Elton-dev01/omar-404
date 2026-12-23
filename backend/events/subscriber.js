@@ -1,4 +1,5 @@
 const { createClient } = require('redis');
+const { encaminharEvento } = require('./tenant');
 
 const subscriber = createClient({ url: process.env.REDIS_URL });
 
@@ -27,9 +28,9 @@ async function conectarSubscriber(io) {
 
     for (const evento of eventos) {
         await subscriber.subscribe(evento, (mensagem) => {
-            const dados = JSON.parse(mensagem);
-            console.log(`Evento recebido - ${evento}: `, dados);
-            io.emit(evento, dados);
+            if (!encaminharEvento(io, evento, mensagem)) {
+                console.warn('Evento descartado: envelope inválido');
+            }
         });
     }
 }

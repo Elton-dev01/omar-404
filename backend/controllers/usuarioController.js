@@ -2,6 +2,7 @@ const Usuario = require('../models/Usuario');
 const db = require('../config/db');
 const { publicar } = require('../events/publisher');
 const cache = require('../utils/cache');
+const { salaUsuario, salaAdmin } = require('../events/tenant');
 
 const usuarioController = {
     async getMe(req, res) {
@@ -37,6 +38,7 @@ const usuarioController = {
     async deleteMe(req, res) {
         try {
             await Usuario.deletar(req.usuario.id);
+            req.io.in(req.usuario.perfil === 'admin' ? salaAdmin(req.usuario.id) : salaUsuario(req.usuario.id)).disconnectSockets(true);
             return res.json({
                 mensagem: 'Conta removida com sucesso.'
             });
@@ -91,8 +93,9 @@ const usuarioController = {
             }
 
             await Usuario.deletar(req.params.id);
+            req.io.in(salaUsuario(req.params.id)).disconnectSockets(true);
             await cache.deletar(`admin_id:operador:${req.params.id}`);
-            await publicar('operador:removido', {
+            await publicar('operador:removido', operador.admin_id, {
                 id: operador.id,
                 nome: operador.nome,
                 admin_id: operador.admin_id,
