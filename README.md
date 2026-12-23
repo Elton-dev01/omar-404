@@ -8,6 +8,14 @@ Neste fork, apresento minhas contribuições com base no histórico Git e nas al
 
 [Meu perfil](https://github.com/Elton-dev01) · [Projeto original](https://github.com/isjustjefferson/omar-404) · [Backend](backend/README.md) · [Frontend](frontend/README.md)
 
+**Node.js · Express · PostgreSQL · Redis · Socket.IO · React**
+
+## Evidências e evolução em revisão
+
+- [Demonstração registrada de login pela automação Cypress](qa/evidencias/CT04/ct04-login.cy.js.mp4) (evidência histórica da equipe).
+- [Relatório de automação da semana 6](qa/evidencias/week6/relatorio-automacao.md) (inclui resultados e limitações da execução original).
+- [Pull request de evolução do isolamento de eventos](https://github.com/Elton-dev01/omar-404/pull/1), desenvolvido com assistência de IA e mantido em revisão. O [pipeline de regressão](https://github.com/Elton-dev01/omar-404/actions/runs/51409213858) passou em três testes unitários, cinco testes de integração com PostgreSQL/Redis e no build do frontend. Isso não representa uma correção publicada em produção: a branch principal e a demo ainda não incorporaram o PR.
+
 ## Minha contribuição
 
 | Frente | Entregas registradas nos meus commits | Resultado |
