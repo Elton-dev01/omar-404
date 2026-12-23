@@ -161,4 +161,15 @@ test('CT27 - PUT sem status preserva status e com status publica evento', async 
   registrar('CT27 payload de contrato:cancelado', cancelados.some((item) => item.payload.status === 'cancelado'))
 
   expect(falhas).toEqual([])
+
+  observador.limpar()
+  for (const status of [null, '', 'finalizado']) {
+    const invalido = await http().put(`/servicos/${servicoId}`)
+      .set(authHeader(admin.token)).send({ ...corpoBase, status })
+    expect(invalido.status).toBe(400)
+  }
+  const consulta = await http().get(`/servicos/${servicoId}`).set(authHeader(admin.token))
+  expect(consulta.body.status).toBe('cancelado')
+  await delay(300)
+  expect(observador.eventos.length).toBe(0)
 })

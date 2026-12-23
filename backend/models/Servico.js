@@ -43,13 +43,13 @@ const Servico = {
         const { tipo, descricao, valor, data_velorio, data_sepultamento, falecido_id, cliente_id, status } = dados;
 
         const statusValidos = ['pendente', 'em_andamento', 'concluido', 'cancelado'];
-        if (status && !statusValidos.includes(status)) {
+        if (status !== undefined && !statusValidos.includes(status)) {
             throw new Error(`Status inválido. Use: ${statusValidos.join(', ')}`);
         }
 
         const result = await db.query(
             `UPDATE servicos
-            SET tipo = $1, descricao = $2, valor = $3, data_velorio = $4, data_sepultamento = $5, falecido_id = $6, cliente_id = $7, status = $8
+            SET tipo = $1, descricao = $2, valor = $3, data_velorio = $4, data_sepultamento = $5, falecido_id = $6, cliente_id = $7, status = COALESCE($8, status)
             WHERE id = $9 AND admin_id = $10 RETURNING *`,
             [tipo, descricao, valor, data_velorio, data_sepultamento, falecido_id, cliente_id, status, id, admin_id]
         );

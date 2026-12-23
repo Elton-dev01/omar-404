@@ -6,6 +6,19 @@ const getAdminId = require('../utils/getAdminId');
 const cache = require('../utils/cache');
 
 const CACHE_TTL = 60;
+const STATUS_VALIDOS = ['pendente', 'em_andamento', 'concluido', 'cancelado'];
+
+async function publicarEventoStatus(servico, adminId) {
+    const evento = servico.status === 'concluido' ? 'sepultamento:confirmado' :
+        servico.status === 'cancelado' ? 'contrato:cancelado' : null;
+    if (!evento) return;
+    await publicar(evento, adminId, {
+        id: servico.id, tipo: servico.tipo, status: servico.status,
+        data_velorio: servico.data_velorio, data_sepultamento: servico.data_sepultamento,
+        falecido_id: servico.falecido_id, cliente_id: servico.cliente_id,
+        admin_id: servico.admin_id
+    });
+}
 
 const servicoController = {
     async getAll(req, res) {
@@ -124,7 +137,11 @@ const servicoController = {
                 }
             }
             
+            if (req.body.status !== undefined && !STATUS_VALIDOS.includes(req.body.status)) {
+                return res.status(400).json({ erro: `Status inválido. Use: ${STATUS_VALIDOS.join(', ')}` });
+            }
             const atualizado = await Servico.atualizar(req.params.id, req.body, admin_id);
+            if (!atualizado) return res.status(404).json({ erro: 'Serviço não encontrado.' });
             await cache.deletar(`servicos:admin:${admin_id}`);
             await publicar('contrato:atualizado', admin_id, {
             id: atualizado.id,
@@ -134,6 +151,7 @@ const servicoController = {
             admin_id: atualizado.admin_id
         });
             
+            if (req.body.status !== undefined) await publicarEventoStatus(atualizado, admin_id);
             return res.json(atualizado);
         } catch (err) {
             return res.status(500).json({
@@ -156,31 +174,7 @@ const servicoController = {
 
             await cache.deletar(`servicos:admin:${admin_id}`);
 
-            if (status === 'concluido') {
-                await publicar('sepultamento:confirmado', admin_id, {
-                    id: servico.id,
-                    tipo: servico.tipo,
-                    status: servico.status,
-                    data_velorio: servico.data_velorio,
-                    data_sepultamento: servico.data_sepultamento,
-                    falecido_id: servico.falecido_id,
-                    cliente_id: servico.cliente_id,
-                    admin_id: servico.admin_id
-                });
-            }
-
-            if (status === 'cancelado') {
-                await publicar('contrato:cancelado', admin_id, {
-                    id: servico.id,
-                    tipo: servico.tipo,
-                    status: servico.status,
-                    data_velorio: servico.data_velorio,
-                    data_sepultamento: servico.data_sepultamento,
-                    falecido_id: servico.falecido_id,
-                    cliente_id: servico.cliente_id,
-                    admin_id: servico.admin_id
-                });
-            }
+            await publicarEventoStatus(servico, admin_id);
 
             return res.json(servico);
         } catch (err) {
