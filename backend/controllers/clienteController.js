@@ -46,10 +46,10 @@ const clienteController = {
             const admin_id = await getAdminId(req.usuario);
             const cliente = await Cliente.criar({ ...req.body, admin_id });
 
-            console.log('CLIENTE COMPLETO:', cliente);
+            
 
             await cache.deletar(`clientes:admin:${admin_id}`);
-            await publicar('cliente:cadastrado', {
+            await publicar('cliente:cadastrado', admin_id, {
                 id: cliente.id,
                 nome: cliente.nome,
                 cpf: cliente.cpf,
@@ -79,8 +79,8 @@ const clienteController = {
         }
         const atualizado = await Cliente.atualizar(req.params.id, req.body, admin_id);
         
-        await cache.deletar(`clientes:admin${admin_id}`);
-        await publicar('cliente:atualizado', {
+        await cache.deletar(`clientes:admin:${admin_id}`);
+        await publicar('cliente:atualizado', admin_id, {
             id: atualizado.id,
             nome: atualizado.nome,
             cpf: atualizado.cpf,
@@ -109,7 +109,7 @@ const clienteController = {
             }
             await Cliente.deletar(req.params.id, admin_id);
             await cache.deletar(`clientes:admin:${admin_id}`);
-            await publicar('cliente:removido', {
+            await publicar('cliente:removido', admin_id, {
                 id: cliente.id
             });
 

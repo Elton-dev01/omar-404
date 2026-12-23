@@ -106,7 +106,7 @@ const falecidoController = {
             });
 
             await cache.deletar(`falecidos:admin:${admin_id}`);
-            await publicar('falecido:cadastrado', {
+            await publicar('falecido:cadastrado', admin_id, {
                 id: falecido.id,
                 nome: falecido.nome,
                 data_nascimento: falecido.data_nascimento,
@@ -165,7 +165,7 @@ const falecidoController = {
             return res.status(404).json({ erro: 'Falecido não encontrado' });
         }
 
-        await publicar('falecido:atualizado', {
+        await publicar('falecido:atualizado', admin_id, {
             id: falecido.id,
             nome: falecido.nome,
             data_nascimento: falecido.data_nascimento,
@@ -192,7 +192,7 @@ const falecidoController = {
         }
         await Falecido.deletar(req.params.id, admin_id);
         await cache.deletar(`falecidos:admin:${admin_id}`);
-        await publicar('falecido:removido', { id: req.params.id });
+        await publicar('falecido:removido', admin_id, { id: req.params.id });
         
         return res.json({
             mensagem: 'Falecido removido com sucesso.'

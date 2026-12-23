@@ -32,7 +32,7 @@ const authController = {
                 { expiresIn: '8h' }
             );
 
-            await publicar('usuario:logado', {
+            await publicar('usuario:logado', usuario.perfil === 'admin' ? usuario.id : usuario.admin_id, {
                 id: usuario.id,
                 nome: usuario.nome,
                 email: usuario.email,
@@ -79,7 +79,7 @@ const authController = {
             admin_id,
             });
 
-            await publicar('operador:cadastrado', {
+            await publicar('operador:cadastrado', admin_id, {
                 id: operador.id,
                 nome: operador.nome,
                 email: operador.email,

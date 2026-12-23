@@ -6,7 +6,6 @@ function useSocket(evento, callback) {
   useEffect(() => {
 
     const listener = (dados) => {
-      console.log('evento recebido:', evento, dados)
       callback(dados)
     }
 

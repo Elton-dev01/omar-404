@@ -1,4 +1,5 @@
 const { createClient } = require('redis');
+const { serializarEvento } = require('./tenant');
 
 const publisher = createClient({
     url: process.env.REDIS_URL
@@ -13,13 +14,8 @@ async function conectarPublisher() {
     console.log('Redis publisher conectado.');
 }
 
-async function publicar(evento, dados) {
-
-    console.log('EVENTO:', evento);
-    console.log('DADOS ENVIADOS AO REDIS:', dados);
-
-    await publisher.publish(evento, JSON.stringify(dados));
-
+async function publicar(evento, adminId, dados) {
+    await publisher.publish(evento, serializarEvento(adminId, dados));
     console.log(`Evento publicado: ${evento}`);
 }
 

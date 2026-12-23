@@ -6,6 +6,19 @@ const getAdminId = require('../utils/getAdminId');
 const cache = require('../utils/cache');
 
 const CACHE_TTL = 60;
+const STATUS_VALIDOS = ['pendente', 'em_andamento', 'concluido', 'cancelado'];
+
+async function publicarEventoStatus(servico, adminId) {
+    const evento = servico.status === 'concluido' ? 'sepultamento:confirmado' :
+        servico.status === 'cancelado' ? 'contrato:cancelado' : null;
+    if (!evento) return;
+    await publicar(evento, adminId, {
+        id: servico.id, tipo: servico.tipo, status: servico.status,
+        data_velorio: servico.data_velorio, data_sepultamento: servico.data_sepultamento,
+        falecido_id: servico.falecido_id, cliente_id: servico.cliente_id,
+        admin_id: servico.admin_id
+    });
+}
 
 const servicoController = {
     async getAll(req, res) {
@@ -75,7 +88,7 @@ const servicoController = {
             const servico = await Servico.criar({ ...req.body, admin_id });
             
             await cache.deletar(`servicos:admin:${admin_id}`);
-            await publicar('contrato:criado', {
+            await publicar('contrato:criado', admin_id, {
                 id: servico.id,
                 tipo: servico.tipo,
                 descricao: servico.descricao,
@@ -124,9 +137,13 @@ const servicoController = {
                 }
             }
             
+            if (req.body.status !== undefined && !STATUS_VALIDOS.includes(req.body.status)) {
+                return res.status(400).json({ erro: `Status inválido. Use: ${STATUS_VALIDOS.join(', ')}` });
+            }
             const atualizado = await Servico.atualizar(req.params.id, req.body, admin_id);
+            if (!atualizado) return res.status(404).json({ erro: 'Serviço não encontrado.' });
             await cache.deletar(`servicos:admin:${admin_id}`);
-            await publicar('contrato:atualizado', {
+            await publicar('contrato:atualizado', admin_id, {
             id: atualizado.id,
             tipo: atualizado.tipo,  // ← era yipo
             valor: atualizado.valor,
@@ -134,6 +151,7 @@ const servicoController = {
             admin_id: atualizado.admin_id
         });
             
+            if (req.body.status !== undefined) await publicarEventoStatus(atualizado, admin_id);
             return res.json(atualizado);
         } catch (err) {
             return res.status(500).json({
@@ -156,31 +174,7 @@ const servicoController = {
 
             await cache.deletar(`servicos:admin:${admin_id}`);
 
-            if (status === 'concluido') {
-                await publicar('sepultamento:confirmado', {
-                    id: servico.id,
-                    tipo: servico.tipo,
-                    status: servico.status,
-                    data_velorio: servico.data_velorio,
-                    data_sepultamento: servico.data_sepultamento,
-                    falecido_id: servico.falecido_id,
-                    cliente_id: servico.cliente_id,
-                    admin_id: servico.admin_id
-                });
-            }
-
-            if (status === 'cancelado') {
-                await publicar('contrato:cancelado', {
-                    id: servico.id,
-                    tipo: servico.tipo,
-                    status: servico.status,
-                    data_velorio: servico.data_velorio,
-                    data_sepultamento: servico.data_sepultamento,
-                    falecido_id: servico.falecido_id,
-                    cliente_id: servico.cliente_id,
-                    admin_id: servico.admin_id
-                });
-            }
+            await publicarEventoStatus(servico, admin_id);
 
             return res.json(servico);
         } catch (err) {
@@ -201,7 +195,7 @@ const servicoController = {
         }     
         await Servico.deletar(req.params.id, admin_id);
         await cache.deletar(`servicos:admin:${admin_id}`);
-        await publicar('contrato:removido', { id: req.params.id });
+        await publicar('contrato:removido', admin_id, { id: req.params.id });
         return res.json({
             mensagem: 'Serviço removido com sucesso.'
         });

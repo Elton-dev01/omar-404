@@ -32,7 +32,7 @@ async function criarServico() {
 }
 
 test('CT26 - transições de status publicam os eventos corretos', async () => {
-  const observador = await connectSocket('ct26')
+  const observador = await connectSocket('ct26', admin.token)
   conexoes.push(observador)
   const servicoId = await criarServico()
   const statuses = ['pendente', 'em_andamento', 'concluido', 'cancelado']
@@ -89,7 +89,7 @@ test('CT27 - PUT sem status preserva status e com status publica evento', async 
   const registrar = (descricao, condicao, detalhe = '') => {
     if (!condicao) falhas.push(`${descricao}${detalhe ? `: ${detalhe}` : ''}`)
   }
-  const observador = await connectSocket('ct27')
+  const observador = await connectSocket('ct27', admin.token)
   conexoes.push(observador)
 
   const criacao = await http()
@@ -161,4 +161,15 @@ test('CT27 - PUT sem status preserva status e com status publica evento', async 
   registrar('CT27 payload de contrato:cancelado', cancelados.some((item) => item.payload.status === 'cancelado'))
 
   expect(falhas).toEqual([])
+
+  observador.limpar()
+  for (const status of [null, '', 'finalizado']) {
+    const invalido = await http().put(`/servicos/${servicoId}`)
+      .set(authHeader(admin.token)).send({ ...corpoBase, status })
+    expect(invalido.status).toBe(400)
+  }
+  const consulta = await http().get(`/servicos/${servicoId}`).set(authHeader(admin.token))
+  expect(consulta.body.status).toBe('cancelado')
+  await delay(300)
+  expect(observador.eventos.length).toBe(0)
 })
